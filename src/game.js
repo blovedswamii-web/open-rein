@@ -98,6 +98,7 @@ addEventListener('resize',resize);resize();
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
 //@@look.js
 //@@ground.js
+//@@people.js
 const farTrees=[];
 // ground
 {const geo=new THREE.PlaneGeometry(GW,GD,GX,GZ);geo.rotateX(-Math.PI/2);
@@ -324,14 +325,7 @@ const PAD={x0:-215,x1:-125,z0:12,z1:62};
     const c=Math.cos(rot),s=Math.sin(rot);walls.push({ax:x-c*l/2,az:z+s*l/2,bx:x+c*l/2,bz:z-s*l/2})}
   function trough(x,z,rot){const G=new THREE.Group();G.position.set(x,at(x,z),z);G.rotation.y=rot;scene.add(G);const b=new THREE.Mesh(new THREE.BoxGeometry(2.4,.7,.9),stone);b.position.y=.35;b.castShadow=true;G.add(b);
     const w=new THREE.Mesh(new THREE.BoxGeometry(2.15,.04,.66),new THREE.MeshStandardMaterial({color:0x2f8f94,roughness:.1}));w.position.y=.66;G.add(w);const c=Math.cos(rot),s=Math.sin(rot);walls.push({ax:x-c*1.2,az:z+s*1.2,bx:x+c*1.2,bz:z-s*1.2})}
-  function person(x,z,rot,shirt,o){o=o||{};const G=new THREE.Group(),sk=L({color:[0xe0b090,0xc68c6a,0x8d5a3c,0xf0c8a8][Math.floor(rnd()*4)]}),pt=L({color:[0x2a3140,0x4a3b2a,0x3c4a3a,0x1d1d22][Math.floor(rnd()*4)]}),sh=L({color:shirt});
-    const add=(geo,m,px,py,pz,rx,rz)=>{const q=new THREE.Mesh(geo,m);q.position.set(px,py,pz);if(rx)q.rotation.x=rx;if(rz)q.rotation.z=rz;q.castShadow=true;G.add(q);return q},seat=!!o.seated,hy=seat?.5:.92;
-    [-1,1].forEach(s=>{if(seat){add(new THREE.CylinderGeometry(.075,.07,.46,6),pt,.2,.47,s*.11,0,Math.PI/2);add(new THREE.CylinderGeometry(.065,.055,.48,6),pt,.42,.23,s*.11)}else add(new THREE.CylinderGeometry(.075,.06,.9,6),pt,0,.45,s*.11)});
-    add(new THREE.CylinderGeometry(.19,.17,.62,8),sh,0,hy+.3,0);add(new THREE.SphereGeometry(.19,8,6),sh,0,hy+.58,0).scale.set(1,.45,1.2);
-    [-1,1].forEach(s=>add(new THREE.CylinderGeometry(.055,.045,.6,6),sh,o.work&&s>0?.22:.05,hy+.32,s*.24,0,o.work&&s>0?-1.1:.08));
-    add(new THREE.SphereGeometry(.11,10,8),sk,0,hy+.8,0);add(new THREE.SphereGeometry(.115,10,6,0,TAU,0,Math.PI/2),L({color:o.hair||[0x3a2618,0x15110e,0x8a6a3a,0xb8b0a0][Math.floor(rnd()*4)]}),-.01,hy+.83,0);
-    if(o.hat){add(new THREE.CylinderGeometry(.2,.2,.02,10),L({color:o.hat}),0,hy+.9,0);add(new THREE.CylinderGeometry(.12,.12,.12,10),L({color:o.hat}),0,hy+.96,0)}
-    G.position.set(x,(o.y!==undefined?o.y:at(x,z)),z);G.rotation.y=rot;(o.parent||scene).add(G);if(!o.parent&&!seat)townPosts.push({x,z});return G}
+  function person(x,z,rot,shirt,o){o=o||{};const y=o.y!==undefined?o.y:at(x,z);if(!o.parent&&!o.seated)townPosts.push({x,z});return addPerson(x,z,rot,shirt,o,y)}
   PERSON=person;const SHIRTS=[0x9b2f2f,0x2f5d8a,0xe0d6c0,0x3f6b3f,0x7a5a8a,0xc98a2f,0x444444,0xf2efe6];const shirt=()=>SHIRTS[Math.floor(rnd()*SHIRTS.length)];
 
   // the farrier's forge against the west terrace of the square
@@ -533,7 +527,6 @@ const gliders=[];for(let i=0;i<6;i++){const g=new THREE.Group(),w=new THREE.Mesh
   const pl=new THREE.Mesh(new THREE.BoxGeometry(.5,1.2,.5),new THREE.MeshBasicMaterial({color:0x222222}));pl.position.y=-1.5;g.add(pl);g.position.y=300;scene.add(g);gliders.push({g,cx:-300+i*130,cz:-150+rnd()*120,r:60+rnd()*70,y:150+rnd()*170,a:rnd()*6,w:.05+rnd()*.05})}
 
 /* ---------- horse ---------- */
-const lin=h=>{const c=new THREE.Color(h).convertSRGBToLinear();return [c.r,c.g,c.b]};
 const C_BAY=lin(0x74401f),C_BAYD=lin(0x4a2511),C_BAYL=lin(0x8f5a30),C_BLK=lin(0x17120f),C_WHT=lin(0xe9e3d6),C_HOOF=lin(0x2b2420),C_HORN=lin(0xb9a88c),C_MUZ=lin(0x2a201c),
   C_NAVY=lin(0x1c2a44),C_CREAM=lin(0xe6dfcc),C_BOOT=lin(0x111111),C_SKIN=lin(0xd3a183),C_GLOVE=lin(0x2e1c10);
 const dark=new THREE.MeshStandardMaterial({color:0x17110d,roughness:.7});
@@ -596,16 +589,7 @@ const BREEDS=[
   coat:0xc79a4e,dark:0x9c7430,light:0xe6c887,points:0x1a1512,hair:0x1a1512,muzzle:0x2a211c,blaze:.14,socks:[],sockTop:2.45,sheen:[.26,.38],vg:1,stam:.55,hot:1.1,calm:.7,maxJump:1.15,action:1.05,acc:1.05}];
 //@@rig.js
 // cattle in the paddock
-{const cm=[0x8c7a64,0x9a8a74,0x7b6a58].map(c=>new THREE.MeshLambertMaterial({color:c})),pale=new THREE.MeshLambertMaterial({color:0xd8cfc0});
- const CB=S6([[-1.05,.05,.05,.04],[-.95,.33,.3,.24],[-.5,.36,.38,.33],[0,.33,.42,.36],[.5,.36,.4,.3],[.85,.33,.3,.2],[.98,.1,.1,.08]]),CN=S6([[-.1,.05],[0,.2,.22,.14],[.6,.14,.15,.1],[.75,.14,.16,.12],[.95,.09,.1,.085],[1,.02]]);
- for(let i=0;i<9;i++){const g=new THREE.Group(),m=cm[i%3],x=PAD.x0+8+rnd()*(PAD.x1-PAD.x0-16),z=PAD.z0+6+rnd()*(PAD.z1-PAD.z0-12),graze=rnd()<.6;
-   g.position.set(x,0,z);g.rotation.y=rnd()*TAU;scene.add(g);
-   tube(g,resample(CB,18),12,.9,m).update([[-1.05,1.02,0],[.98,1.02,0]],true);
-   tube(g,resample(CN,12),10,1,m).update([[.75,1.12,0],graze?[1.35,.2,0]:[1.5,1.25,0]],true);
-   const hx=graze?1.33:1.47,hy=graze?.24:1.24;ball(g,.085,pale,hx,hy,0,1,1,1.1);[-1,1].forEach(q=>{ball(g,.05,m,graze?1.12:1.2,graze?.62:1.36,q*.15,.6,.5,1.4)});
-   [[.62,.2],[.62,-.2],[-.7,.2],[-.7,-.2]].forEach(q=>seg(limb(g,.075,.05,m),q[0],.8,q[1],q[0],0,q[1]));
-   ball(g,.05,steelM,.9,graze?.72:.82,0);solids.push({x,z,r:1})}}
-
+{const L0=[],L1=[],CC=[0x8a7660,0x9c8a74,0x6f5c49,0x7d6a55].map(lin);for(let i=0;i<11;i++){const x=PAD.x0+8+rnd()*(PAD.x1-PAD.x0-16),z=PAD.z0+6+rnd()*(PAD.z1-PAD.z0-12);if(L0.concat(L1).some(q=>Math.hypot(q.x-x,q.z-z)<4))continue;const c=CC[i%4];(rnd()<.6?L1:L0).push({x,z,y:terrainH(x,z)-.01,rot:rnd()*TAU,s:.94+rnd()*.12,c:[c,c,c,c]});solids.push({x,z,r:1})}mkProps('cow0',L0,cowM);mkProps('cow1',L1,cowM)}
 /* ---------- companions: loose horses that share the same gaits and body ---------- */
 let PC=null,herdMode=0;const herd=[];
 const grab=()=>({horse,body,headF,rig,BR,HS,WK,RW,H,PL});
@@ -789,7 +773,7 @@ let sayT=0,sayP=0;const coach=$('coach');
 function say(t,dur,pri){pri=pri||1;if(sayT>0&&pri<sayP)return;coach.textContent=t;coach.classList.add('on');sayT=dur||3.5;sayP=pri}
 
 /* ---------- dust ---------- */
-paintMasks();
+flushCrowd();paintMasks();
 //@@grass.js
 const rip=[];{const g=new THREE.RingGeometry(.82,1,28);g.rotateX(-Math.PI/2);for(let i=0;i<16;i++){const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));m.visible=false;m.layers.set(1);scene.add(m);rip.push({m,t:1})}}
 let ripI=0;function ripple(x,z){const q=rip[ripI=(ripI+1)%rip.length];q.t=0;q.m.position.set(x,WATER+.02,z);q.m.visible=true}

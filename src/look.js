@@ -1,3 +1,15 @@
+const lin=h=>{const c=new THREE.Color(h).convertSRGBToLinear();return [c.r,c.g,c.b]};
+function decodeMesh(m){const s=atob(m.d),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const n=m.nv,B=u.buffer;let o=0;
+  const q=new Uint16Array(B.slice(o,o+=n*6)),oc=new Int8Array(B.slice(o,o+=n*2)),info=new Uint8Array(B.slice(o,o+=n*m.na));let si=null,sw=null;if(m.skin){si=new Uint8Array(B.slice(o,o+=n*4));sw=new Uint8Array(B.slice(o,o+=n*4))}
+  const idx=new Uint16Array(B.slice(o,o+=m.nt*6)),pos=new Float32Array(n*3),nor=new Float32Array(n*3);for(let i=0;i<n*3;i++)pos[i]=m.lo[i%3]+q[i]*m.sc[i%3];
+  for(let i=0;i<n;i++){let x=oc[i*2]/127,y=oc[i*2+1]/127,z=1-Math.abs(x)-Math.abs(y);if(z<0){const a=(1-Math.abs(y))*(x>=0?1:-1);y=(1-Math.abs(x))*(y>=0?1:-1);x=a}const l=Math.hypot(x,y,z)||1;nor[i*3]=x/l;nor[i*3+1]=y/l;nor[i*3+2]=z/l}
+  return {n,pos,nor,info,na:m.na,si,sw,idx}}
+const NOISE_GLSL=`
+float h31(vec3 p){p=fract(p*.3183099+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float f3(vec3 p){return n3(p)*.5+n3(p*2.1+3.1)*.28+n3(p*4.3+7.7)*.15+n3(p*9.1)*.07;}
+vec2 cell(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),o=vec3(h31(i+g),h31(i+g+31.7),h31(i+g+67.3));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return vec2(a,b);}
+`;
 const vS=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vN=a=>{const l=Math.hypot(a[0],a[1],a[2])||1e-6;return [a[0]/l,a[1]/l,a[2]/l]},vX=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],vD=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],vA=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
 /* ---------- light: low sun down the western lake, one atmosphere shared by sky, haze and reflections ---------- */
 const SUN=new THREE.Vector3(-.74,.50,.46).normalize(),SV=`vec3(${SUN.x.toFixed(4)},${SUN.y.toFixed(4)},${SUN.z.toFixed(4)})`;
