@@ -93,7 +93,7 @@ def part(gr, f, mat, tris):
     f = f.astype(np.float32); f[0] = f[-1] = 9; f[:, 0] = f[:, -1] = 9; f[:, :, -1] = 9
     pv, pt = mesh(gr, f, tris); pv = pv.astype(float); vl = Vol(gr, f); pn = vl.grad(pv, gr.h * .9); q = ao(vol, pv + pn * .004, pn, (.01, .03, .06, .1))
     k = KT.query(pv, 6); w = 1 / (k[0] + .004); w /= w.sum(1)[:, None]
-    VV.append(pv); TT.append(pt + off); NN.append(pn); AA.append(np.stack([q, np.full(len(pv), mat / 255.), np.zeros(len(pv))], 1)); WW.append((W[k[1]] * w[..., None]).sum(1)); off += len(pv); print('tack', mat, len(pv), len(pt))
+    VV.append(pv); TT.append(pt + off); NN.append(pn); AA.append(np.stack([q, np.full(len(pv), mat / 255.), np.zeros(len(pv))], 1)); wt = (W[k[1]] * w[..., None]).sum(1); wt[:, 9:] = 0; wt[:, 1:3] += 1e-3; WW.append(wt / wt.sum(1)[:, None]); off += len(pv); print('tack', mat, len(pv), len(pt))
 for (f, m), n_ in zip(parts, (3200, 6500, 1200, 700)): part(gt, f, m, n_)
 def first(c, d, far=.3, m=600):
     """first crossing of the skin going out from c along d (rows)"""

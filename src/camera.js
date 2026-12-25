@@ -12,5 +12,5 @@ function camera(dt,snap){camT+=dt;
     // hand-held drift, and the ground felt through the lens at speed
     const n=t=>Math.sin(camT*t)+.6*Math.sin(camT*t*2.3+1.7),q=(.006+av*.0011)*calm;cam.position.y+=n(.9)*q+camKick*.010*calm*Math.sin(camT*48);cam.position.x+=n(.7)*q;cam.up.set(0,1,0);cam.lookAt(cl);camRoll+=(clamp(H.v*H.om/G*.10,-.05,.05)-camRoll)*Math.min(1,4*dt);cam.rotateZ(-camRoll*calm)}
   const fov=(camMode===2?74:46)+av*(camMode===2?.7:1.05);if(snap||Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*(snap?1:Math.min(1,2.6*dt));cam.updateProjectionMatrix()}
-  sun.target.position.set(H.x,hy,H.z);sun.position.set(H.x+SUN.x*70,hy+SUN.y*70,H.z+SUN.z*70);
+  {const st=.6,sx=Math.round((H.x+fx*4)/st)*st,sz=Math.round((H.z+fz*4)/st)*st;sun.target.position.set(sx,hy,sz);sun.position.set(sx+SUN.x*80,hy+SUN.y*80,sz+SUN.z*80)}
 }

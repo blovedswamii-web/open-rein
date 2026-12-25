@@ -20,7 +20,6 @@ function mRotAt(o,p,rx,ry,rz,tx,ty,tz){// T(p) Ry Rz Rx T(-p) then + t
   o[0]=m00;o[1]=m10;o[2]=m20;o[3]=0;o[4]=m01;o[5]=m11;o[6]=m21;o[7]=0;o[8]=m02;o[9]=m12;o[10]=m22;o[11]=0;
   o[12]=p[0]-(m00*p[0]+m01*p[1]+m02*p[2])+(tx||0);o[13]=p[1]-(m10*p[0]+m11*p[1]+m12*p[2])+(ty||0);o[14]=p[2]-(m20*p[0]+m21*p[1]+m22*p[2])+(tz||0);o[15]=1;return o}
 const mPt=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
-const vS=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vN=a=>{const l=Math.hypot(a[0],a[1],a[2])||1e-6;return [a[0]/l,a[1]/l,a[2]/l]},vX=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],vD=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],vA=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
 function basis(a,b,ref){const x=vN(vS(b,a)),k=vD(ref,x),z=vN([ref[0]-x[0]*k,ref[1]-x[1]*k,ref[2]-x[2]*k]);return [x,vX(z,x),z]}
 // rigid map taking the bind segment a0-b0 onto the current segment a1-b1; r0/r1 fix the roll
 function segM(o,a0,b0,a1,b1,r0,r1){const E=basis(a0,b0,r0||[0,0,1]),F=basis(a1,b1,r1||[0,0,1]);for(let c=0;c<3;c++)for(let i=0;i<3;i++)o[c*4+i]=F[0][i]*E[0][c]+F[1][i]*E[1][c]+F[2][i]*E[2][c];
@@ -87,9 +86,9 @@ const COAT_NORMAL=`
 const COAT_END=`
  {float ao=mix(.38,1.,vInfo.x);ao=mix(ao,1.,.15);reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(.72,1.,vInfo.x);reflectedLight.directSpecular*=vInfo.x*.35;
  #if NUM_DIR_LIGHTS > 0
- vec3 V=normalize(vViewPosition),T=normalize(vFlow+normal*(str-.5)*.35),Ld=directionalLights[0].direction,Hh=normalize(Ld+V);float shd=dot(reflectedLight.directDiffuse,vec3(.3333))/max(1e-4,dot(material.diffuseColor*directionalLights[0].color,vec3(.3333)));
+ vec3 V=normalize(vViewPosition),T=normalize(vFlow+normal*(str-.5)*.30*clamp(1.5-vViewPosition.z*.35,0.,1.)),Ld=directionalLights[0].direction,Hh=normalize(Ld+V);float shd=dot(reflectedLight.directDiffuse,vec3(.3333))/max(1e-4,dot(material.diffuseColor*directionalLights[0].color,vec3(.3333)));
  float th=dot(T,Hh),k1=pow(sqrt(max(0.,1.-th*th)),90.),k2=pow(sqrt(max(0.,1.-pow(dot(normalize(T+normal*.18),Hh),2.))),22.);float nh=pow(max(dot(normal,Hh),0.),6.);float g=(uGloss+uWet.x*.35)*hair;
- reflectedLight.directSpecular+=directionalLights[0].color*shd*g*(k1*vec3(.34,.33,.31)+k2*(material.diffuseColor*1.1+.018)*1.0)*nh;
+ reflectedLight.directSpecular+=directionalLights[0].color*shd*g*(k1*vec3(.13,.125,.115)+k2*(material.diffuseColor*.8+.012))*nh;
  float rim=pow(1.-max(dot(normal,V),0.),3.5);reflectedLight.indirectDiffuse+=rim*(material.diffuseColor*1.2+.02)*ao*.55*hair;
  #endif
  }`;
@@ -158,7 +157,7 @@ function clothMaterial(kind){const m=new THREE.MeshStandardMaterial({color:0xfff
   m.customProgramCacheKey=()=>'cloth'+kind;return m}
 let horse=null,body=null,headF=null,rig=null,BR=BREEDS[0],HS=1,WK=1,RW=1,PL=true,H=null;
 const legs=[0,1,2,3].map(i=>({front:i%2===1,side:i<2?-1:1}));
-const eyeM=new THREE.MeshStandardMaterial({color:0x150a05,roughness:.04,metalness:0,envMapIntensity:2.6});
+const eyeM=new THREE.MeshStandardMaterial({color:new THREE.Color(.012,.006,.003),roughness:.06,metalness:0,envMapIntensity:1.5});
 function newSkeleton(){horse=new THREE.Group();horse.rotation.order='YZX';scene.add(horse);body=new THREE.Group();body.matrixAutoUpdate=false;headF=new THREE.Group();headF.matrixAutoUpdate=false;horse.add(body,headF);
   rig={sk:mkSkel(HA_.bones.length),coat:null,hair:null,tail:null,down:[true,true,true,true],nv:0,na:0,nod:0,blink:2+Math.random()*4,bl:0,breath:Math.random()*6,wet:0,mud:0,ph0:0,ks:[0,0,0,0],tk:null,rd:null}}
 function buildHorse(B){BR=B;HS=B.s;WK=B.wK;RW=clamp(B.wK*B.s,.85,1.3);horse.scale.setScalar(HS);const g=rig;if(g.meshes)g.meshes.forEach(m=>{m.parent&&m.parent.remove(m);m.geometry.dispose()});g.meshes=[];const src=PL?GEO.hi:GEO.lo;
@@ -166,7 +165,7 @@ function buildHorse(B){BR=B;HS=B.s;WK=B.wK;RW=clamp(B.wK*B.s,.85,1.3);horse.scal
   const geo=shapeGeo(src,B),skin=skinned(geo,g.coat,g.sk);horse.add(skin);g.meshes.push(skin);
   const hg=buildHair(B,src,geo,PL),hm=skinned(hg,g.hair,g.sk);g.hair.color.setHex(0xffffff);g.tailM.color.setHex(0xffffff);horse.add(hm);g.meshes.push(hm);
   const pt=g.tail&&g.tail.pt;g.tail=buildTail(B,PL);g.tail.pt=pt||null;const tm=new THREE.Mesh(g.tail.g,g.tailM);tm.frustumCulled=false;tm.castShadow=true;horse.add(tm);g.meshes.push(tm);
-  while(headF.children.length)headF.remove(headF.children[0]);const k=B.headK;for(const s of [-1,1]){const e=headPt(.176,.030,.0835),X=q=>[HO[0]+(q[0]-HO[0])*k,HO[1]+(q[1]-HO[1])*k,q[2]*k*(B.bone>1.3?1.05:1)*s],c=X(e);const ey=new THREE.Mesh(new THREE.SphereGeometry(.0246*k,20,14),eyeM);ey.position.set(...c);headF.add(ey);
+  while(headF.children.length)headF.remove(headF.children[0]);const k=B.headK;for(const s of [-1,1]){const e=headPt(.176,.030,.0808),X=q=>[HO[0]+(q[0]-HO[0])*k,HO[1]+(q[1]-HO[1])*k,q[2]*k*(B.bone>1.3?1.05:1)*s],c=X(e);const ey=new THREE.Mesh(new THREE.SphereGeometry(.0246*k,20,14),eyeM);ey.position.set(...c);headF.add(ey);
     const lid=new THREE.Mesh(new THREE.SphereGeometry(.0256*k,18,8,0,TAU,0,Math.PI*.5),g.lidM||(g.lidM=new THREE.MeshStandardMaterial({roughness:.8})));lid.position.set(...c);headF.add(lid);g['lid'+(s<0?0:1)]=lid}g.lidM.color.setHex(B.muzzle).convertSRGBToLinear();
   if(PL){if(!g.rk){g.rk=mkSkel(RA_.bones.length);g.tackM=clothMaterial('tack');g.clothM=clothMaterial('rider')}
     const tk=skinned(shapeGeo(GEO.tack,B),g.tackM,g.sk);horse.add(tk);g.meshes.push(tk);g.tk=tk;

@@ -84,9 +84,10 @@ function pose(dt){
 function tailTick(g,dt,av,S){const T=g.tail,n=8,Ln=1.02*BR.tailLen/(n-1)*HS,mw=horse.matrixWorld;const D=mPt(S[0],[-1.0,1.395,0]),D2=mPt(S[0],[-1.0-.30,1.395-.55+BR.tailUp*.95+clamp(av/11,0,1)*.55,0]);gp1.set(...D).applyMatrix4(mw);gp2.set(...D2).applyMatrix4(mw).sub(gp1).normalize();
   if(!T.pt||Math.hypot(T.pt[0][0]-gp1.x,T.pt[0][2]-gp1.z)>4){T.pt=[];for(let i=0;i<n;i++)T.pt.push([gp1.x+gp2.x*Ln*i*.4,gp1.y-Ln*i*.92,gp1.z+gp2.z*Ln*i*.4,gp1.x+gp2.x*Ln*i*.4,gp1.y-Ln*i*.92,gp1.z+gp2.z*Ln*i*.4])}
   const p=T.pt,h=Math.min(dt,.034),c=Math.cos(H.th),s=Math.sin(H.th),tense=1-H.relax;g.sw=(g.sw||0)-dt;if(g.sw<-(3+Math.random()*9))g.sw=.9;const sw=(g.sw>0?Math.sin(g.sw/.9*TAU)*16:0)+(tense>.6?Math.sin(tSim*9)*6*tense:0);
+  {const dx=(gp1.x-p[0][0])*.93,dy=(gp1.y-p[0][1])*.6,dz=(gp1.z-p[0][2])*.93;for(let i=1;i<n;i++){const q=p[i];q[0]+=dx;q[1]+=dy;q[2]+=dz;q[3]+=dx;q[4]+=dy;q[5]+=dz}}
   p[0][0]=gp1.x;p[0][1]=gp1.y;p[0][2]=gp1.z;
   for(let i=1;i<n;i++){const q=p[i],dr=.965,vx=(q[0]-q[3])*dr,vy=(q[1]-q[4])*dr,vz=(q[2]-q[5])*dr;q[3]=q[0];q[4]=q[1];q[5]=q[2];const st=i<4?(5-i)*9*(.6+BR.tailUp):0;
-    q[0]+=vx+(gp2.x*st-s*sw*i*.25)*h*h;q[1]+=vy+(-9.8+gp2.y*st+av*.22)*h*h;q[2]+=vz+(gp2.z*st+c*sw*i*.25)*h*h}
+    q[0]+=vx+(gp2.x*st-s*sw*i*.25-c*av*.9)*h*h;q[1]+=vy+(-9.8+gp2.y*st+av*.22)*h*h;q[2]+=vz+(gp2.z*st+c*sw*i*.25-s*av*.9)*h*h}
   for(let it=0;it<4;it++)for(let i=1;i<n;i++){const a=p[i-1],b=p[i];let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];const l=Math.hypot(dx,dy,dz)||1e-5,k=(l-Ln)/l;if(i===1){b[0]-=dx*k;b[1]-=dy*k;b[2]-=dz*k}else{a[0]+=dx*k*.4;a[1]+=dy*k*.4;a[2]+=dz*k*.4;b[0]-=dx*k*.6;b[1]-=dy*k*.6;b[2]-=dz*k*.6}
     // stay behind the quarters
     const lx=(b[0]-H.x)*c+(b[2]-H.z)*s,mn=(-.985-.02*i)*HS;if(i>1&&lx>mn&&!H.trick){b[0]-=(lx-mn)*c;b[2]-=(lx-mn)*s}}
