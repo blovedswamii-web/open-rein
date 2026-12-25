@@ -271,7 +271,7 @@ function chalet(x,z,rot,w,d,barn){const g=new THREE.Group();g.position.set(x,ter
   for(const sd of [-1,1]){let z=-116;while(z<-84){let w=5.5+rnd()*3;if(z+w>-84)w=-84-z;if(w<3)break;townhouse(165+sd*30,z+w/2,sd<0?Math.PI/2:-Math.PI/2,w,8,3+Math.floor(rnd()*2),pal(),{shop:rnd()<.6,timber:rnd()<.35,eaves:rnd()<.5});z+=w}}
   // fountain
   {const st=L({color:0xa9a396}),F=new THREE.Group();F.position.set(165,0,-96);scene.add(F);const add=(geo,mat,y)=>{const m=new THREE.Mesh(geo,mat);m.position.y=y;m.castShadow=true;F.add(m);return m};
-   add(new THREE.CylinderGeometry(2.3,2.5,.75,10),st,.37);add(new THREE.CylinderGeometry(2.05,2.05,.1,10),new THREE.MeshStandardMaterial({color:0x2f9aa0,roughness:.15}),.72);add(new THREE.BoxGeometry(2.6,1.5,1.3),st,1.1);add(new THREE.BoxGeometry(2.9,.15,1.55),st,1.9);
+   add(new THREE.CylinderGeometry(2.3,2.5,.75,40),st,.37);add(new THREE.CylinderGeometry(2.05,2.05,.1,40),new THREE.MeshStandardMaterial({color:new THREE.Color(.03,.075,.08),roughness:.08}),.72);add(new THREE.BoxGeometry(2.6,1.5,1.3),st,1.1);add(new THREE.BoxGeometry(2.9,.15,1.55),st,1.9);
    for(let i=0;i<6;i++){const a=i/6*TAU;townPosts.push({x:165+Math.cos(a)*1.5,z:-96+Math.sin(a)*1.5})}solids.push({x:165,z:-98,r:34},{x:100,z:-130,r:9},{x:100,z:-180,r:6})}
   // market stalls
   [[150,-104,0xd5252b],[178,-106,0x2f6fb5],[180,-90,0xe8b64a]].forEach(q=>{const S=new THREE.Group();S.position.set(q[0],0,q[1]);S.rotation.y=rnd()*.6;scene.add(S);const tb=new THREE.Mesh(new THREE.BoxGeometry(3,.9,1.4),L({color:0x6b4a2e}));tb.position.y=.45;tb.castShadow=true;S.add(tb);
@@ -741,8 +741,8 @@ function cartTick(c,dt){const H=c.H,K=c.cart,hx=H.x-Math.cos(H.th)*1.1*c.HS,hz=H
   let dx=hx-K.px,dz=hz-K.pz;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const nx=hx-dx*2.6,nz=hz-dz*2.6,mv=Math.hypot(nx-K.px,nz-K.pz);K.px=nx;K.pz=nz;
   K.G.position.set(nx,terrainH(nx,nz),nz);K.G.rotation.y=-Math.atan2(dz,dx);for(const w of K.wheels)w.w.rotation.z-=mv/w.r}
 // the bronze stallion on the fountain plinth, cast from a real pose
-function castStatue(){const s=spawnLocal('Friesian',165,-96.4,.35);use(s);H.trick={k:'rear',t:1.5};for(let i=0;i<60;i++)pose(.033);horse.scale.multiplyScalar(1.2);horse.updateMatrixWorld(true);{const S=rig.sk.m,hoof=s=>{const p=mPt(S[BI['hoofH'+s]],[LB.h.x0,0,(s==='L'?-1:1)*Z0*WK]);return new THREE.Vector3(...p).applyMatrix4(horse.matrixWorld)},a=hoof('L'),b=hoof('R');horse.position.x+=165.4-(a.x+b.x)/2;horse.position.z+=-96-(a.z+b.z)/2;horse.position.y+=1.98-Math.min(a.y,b.y)}
- const bronze=new THREE.MeshStandardMaterial({color:0x6a5434,roughness:.36,metalness:.8,envMapIntensity:1.2});const bz=bronze.clone();bz.skinning=true;horse.traverse(o=>{if(o.isMesh)o.material=o.isSkinnedMesh?bz:bronze});rig.meshes.forEach(m=>{if(m.material.alphaTest)m.material.alphaTest=0});use(PC)}
+function castStatue(){const s=spawnLocal('Friesian',165,-96.4,.35);use(s);H.trick={k:'rear',t:1.5};for(let i=0;i<60;i++)pose(.033);horse.scale.multiplyScalar(1.2);horse.updateMatrixWorld(true);{const S=rig.sk.m,hoof=s=>{const p=mPt(S[BI['hoofH'+s]],[LB.h.x0,0,(s==='L'?-1:1)*Z0*WK]);return new THREE.Vector3(...p).applyMatrix4(horse.matrixWorld)},a=hoof('L'),b=hoof('R');horse.position.x+=165.4-(a.x+b.x)/2;horse.position.z+=-96-(a.z+b.z)/2;horse.position.y+=1.98-Math.min(a.y,b.y)}horse.visible=true;
+ const bronze=new THREE.MeshStandardMaterial({color:new THREE.Color(.17,.092,.040),roughness:.46,metalness:.75,envMapIntensity:.8});const bz=bronze.clone();bz.skinning=true;horse.traverse(o=>{if(o.isMesh)o.material=o.isSkinnedMesh?bz:bronze});rig.meshes.forEach(m=>{if(m.material.alphaTest)m.material.alphaTest=0});use(PC)}
 
 
 /* ---------- audio ---------- */
@@ -968,6 +968,7 @@ function step(dt){
   // flying change in suspension
   if(H.changeAsk>0){H.changeAsk-=dt;if(H.gait>=3&&prev>.85&&H.phi<.2){H.changeAsk=0;if(H.relax<.38&&Math.random()<.55){say('He was too tense and missed the change. Settle the canter first.',3)}else{H.lead=-H.lead;say('Flying change. '+(H.lead<0?'Left':'Right')+' lead.',2.2)}}}
   // breath coupled to stride at canter and gallop
+  if(H.gait>=1&&H.gait<=2&&prev<.5&&H.phi>=.5&&Math.random()<.45)burst(620+Math.random()*260,7,'bandpass',.018,.02,.10);
   if(H.gait>=3){if(prev<.55&&H.phi>=.55)snort(.035+.05*(1-H.energy)+(H.gait===4?.03:0),.16)}
   else{H.breath+=dt*(10+(H.hr-36)*.55)/60;if(H.breath>=1){H.breath=0;if(H.hr>95)snort(.02+.04*(1-H.energy),.3)}}
   H.idle=(H.gait===0&&Math.abs(H.steer)<.1&&!H.piaffe&&!H.trick)?H.idle+dt:0;H.rest+=clamp(((H.idle>7&&H.relax>.55&&!H.graze)||(H.feed&&H.feed.k==='rest')?1:0)-H.rest,-3*dt,.6*dt);feedTick(dt);
@@ -1021,18 +1022,26 @@ function visitTick(){for(const q of PLACES)if(!q.seen&&Math.hypot(H.x-q.x,H.z-q.
 function nextDest(){destI=(destI+1)%PLACES.length;say('Heading for '+PLACES[destI].name+'. Follow the arrow on the map.',3);mapT=0}
 /* ---------- loop ---------- */
 let last=performance.now(),bellT=2;
+// step the picture down when frames run long, and back up once when there is plenty in hand
+const QL=[[1,.5,2],[.75,.4,1.35],[.5,.3,1],[.3,.22,.8],[.15,.15,.62]];let qi=0,qHold=0,qUp=0,quiet=0;
+function setQuality(i){qi=clamp(i,0,QL.length-1);const q=QL[qi];mirrorQ=q[1];for(const l of GQ)l.g.instanceCount=Math.round(l.n*q[0]);renderer.setPixelRatio(Math.min(devicePixelRatio||1,q[2]));resize()}
+// the instruments fade back while you just ride, and return when something needs you
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;let calmT=0;
+for(const e of ['keydown','pointerdown'])addEventListener(e,()=>{calmT=0},true);
+function calmTick(dt){calmT=H.gait<1||H.fallen||H.relax<.4||H.energy<.35?0:calmT+dt;document.body.classList.toggle('calm',calmT>6)}
+function perfTick(raw){if(raw>.5||document.hidden){perfT=0;return}perfE+=(raw-perfE)*.06;perfT+=raw;if(perfT<(qi?2:3))return;if(perfE>.027&&qi<QL.length-1){perfT=0;setQuality(qi+1);perfE=.02}else if(perfE<.0125&&qi>0&&qUp<1&&perfT>20){qUp++;perfT=0;setQuality(qi-1)}}
 function frame(now){
   requestAnimationFrame(frame);
-  let dt=Math.min(.05,(now-last)/1000);last=now;if(dt<=0)return;
+  const rawDt=(now-last)/1000;let dt=Math.min(.05,rawDt);last=now;if(dt<=0)return;
   if(running){tSim+=dt;step(dt);if(sayT>0){sayT-=dt;if(sayT<=0){coach.classList.remove('on');sayP=0}}}
   pose(dt);herdTick(dt,running);effectsTick(dt);clodTick(dt);camera(dt,false);fieldU.uWind.value+=dt;grassUpdate();
   if(waterN){waterN.offset.x+=dt*.011;waterN.offset.y+=dt*.007}for(const q of rip){if(!q.m.visible)continue;q.t+=dt*.8;if(q.t>=1){q.m.visible=false;continue}const sc=.25+q.t*2.3;q.m.scale.set(sc,1,sc);q.m.material.opacity=.5*(1-q.t)}
-if(running){hudUpdate();mapTick(dt)}
+if(running){hudUpdate();mapTick(dt);calmTick(dt)}
   if(windG)windG.gain.value=running?clamp(.006+Math.abs(H.v)*.011,0,.2):0;
   if(waterG){const dw=Math.min(Math.abs(H.z-riverZ(H.x)),Math.max(0,H.x+440)+0,Math.max(0,450-H.x),Math.hypot(H.x-FALLB[0],H.z-FALLB[1])*.5);waterG.gain.value=running?.05*Math.exp(-dw/45):0}
   if(running){bellT-=dt;if(bellT<=0){bellT=.5+Math.random()*2.5;bell(.06*Math.exp(-Math.hypot(H.x+170,H.z-37)/70))}}
   for(const q of gliders){q.a+=q.w*dt;q.g.position.set(q.cx+Math.cos(q.a)*q.r,q.y+Math.sin(q.a*.7)*12,q.cz+Math.sin(q.a)*q.r);q.g.rotation.y=-q.a}
-  if(!perfDone){perfE+=(dt-perfE)*.05;perfT+=dt;if(perfT>4){perfDone=true;if(perfE>.04){mirrorQ=.3;renderer.setPixelRatio(1);resize()}}}
+  perfTick(rawDt);
   for(const q of SPIN)q.o.rotation[q.ax]+=q.s*dt;
   skyU.uTime.value+=dt;if(waterU)waterU.uTime.value=skyU.uTime.value;sceneryTick(dt,skyU.uTime.value);drawFrame();
 }

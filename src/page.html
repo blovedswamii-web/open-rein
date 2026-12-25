@@ -1,6 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Open Rein</title>
+<meta name="claude:search" content="Open Rein is a 3D horse riding simulator that runs in the browser. The rider asks for walk, trot, canter and gallop with leg and rein aids, jumps fences, performs classical movements, chooses from eight real breeds and explores an alpine valley with lakes, meadows, a mountain trail and a small horse town. Realistic, cinematic look with swaying grass. Also described as a horse game, equestrian sim or open-world riding game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 /* Layout: full-bleed 3D scene; instrument panels pinned to the corners like a show-ring scoreboard; coach line bottom-centre. Single dark look by choice. */
@@ -70,7 +71,9 @@ body{background:var(--ink);color:var(--chalk);font-family:var(--body);overflow:h
 .tb.on{background:var(--leather);color:var(--ink)}
 @media (pointer:coarse){#touch{display:flex}#keys{display:none}#mapP{top:calc(270px + env(safe-area-inset-top,0px));bottom:auto;transform:scale(.8);transform-origin:top right}#coach{bottom:calc(235px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:1040px){#keys{display:none}}
-@media (max-width:620px){#mapP{top:calc(255px + env(safe-area-inset-top,0px));bottom:auto;transform:scale(.72);transform-origin:top right}#gaitName{font-size:22px}#vitP{width:132px;padding:8px 10px}#hr{font-size:22px}#gaitP{padding:8px 10px;gap:10px}#gaitSub{display:none}#keys{display:none}}
+.panel{transition:opacity .9s}.calm #vitP,.calm #mapP,.calm #keys{opacity:.22}.calm #vitP:hover,.calm #mapP:hover,.calm #keys:hover{opacity:1}
+@media (prefers-reduced-motion:reduce){.panel{transition:none}}
+@media (max-width:620px){#mapP{top:calc(255px + env(safe-area-inset-top,0px));bottom:auto;transform:scale(.72);transform-origin:top right}#gaitName{font-size:22px}#vitP{width:132px;padding:8px 10px}#hr{font-size:22px}#gaitP{padding:8px 10px;gap:10px}#gaitSub{display:none}#keys{display:none}#feet{display:none}#vitP{font-size:11px}#mapP{right:auto;left:var(--gl);top:calc(88px + env(safe-area-inset-top,0px));transform:scale(.62);transform-origin:top left}#coach{max-width:calc(100vw - 32px);width:max-content;font-size:14px}#touch .tb{letter-spacing:0;font-size:11.5px;padding:0 4px}}
 #veil{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:linear-gradient(180deg,rgba(16,26,20,.25),rgba(16,26,20,.82));
   padding:24px max(16px, env(safe-area-inset-left, 0px)) 24px max(16px, env(safe-area-inset-right, 0px));overflow:auto}
 

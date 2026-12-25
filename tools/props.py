@@ -46,7 +46,7 @@ def person(kind):
         elif kind == 'work': E = np.array([.05, 1.13, .26 * s]); W = np.array([.27, 1.10 + .12 * (s > 0), .16 * s])
         elif seated: E = np.array([.04, 1.11 + dy, .245 * s]); W = np.array([.27, 1.02 + dy, .13 * s])
         else: E = np.array([-.03, 1.11, .235 * s]); W = np.array([.04, .87, .24 * s])
-        f = smin(f, cap(P, S, E, .060, .048), .035); f = smin(f, cap(P, E, W, .047, .036), .02); H.append((W, W + (W - E) / np.linalg.norm(W - E) * .09))
+        f = smin(f, cap(P, S - [0, .012, .012 * s], E, .053, .045), .05); f = smin(f, cap(P, E, W, .047, .036), .02); H.append((W, W + (W - E) / np.linalg.norm(W - E) * .09))
     f = f + (np.abs(noise(P, 13)) * 2 - .5) * .014; f = smax(f, -cap(P, (.03, 1.53 + dy, 0), (.10, 1.36 + dy, 0), .05, .008), .01); f = np.maximum(f, .885 + dy - P[1]); b.part(G, f, 0, 1500)
     h = np.full(G.n, 9., np.float32)
     for W_, Q in H: h = np.minimum(h, smin(cap(P, W_, (W_ + Q) / 2, .024, .034), cap(P, (W_ + Q) / 2, Q, .034, .022), .02))
@@ -54,7 +54,7 @@ def person(kind):
     g = Grid((-.15, 1.40, 0), (.15, 1.80, .11), .0062); f, q = head(g, (.012, 1.625)); v0 = len(b.V)
     def lips(v): y = v[:, 1] - 1.625; z = np.abs(v[:, 2]); return np.where(np.exp(-((y + .062) / .009) ** 4 - (z / .02) ** 4) * (v[:, 0] > .085) > .3, .5, 0) + np.where((np.exp(-((y - .034) / .006) ** 2 - ((z - .031) / .017) ** 4) > .4) & (v[:, 0] > .06), 1, 0)
     b.part(g, np.maximum(f, 1.43 - g.Y), 5, 1300, lips)
-    k = ell(q, (-.014, .030, 0), (.108, .097, .086)); k = np.maximum(k, q[0] - .048 + (q[1] - .05) * .5); k = np.maximum(k, (-.10 if kind == 'woman' else -.045) - q[1] - q[0] * .25); k = np.maximum(k, -ell(q, (-.005, .0, .0775), (.022, .034, .03)))
+    k = ell(q, (-.014, .030, 0), (.108, .097, .086)); k = np.maximum(k, q[0] - .074 + np.abs(q[1] - .062) * .75); k = np.maximum(k, (-.10 if kind == 'woman' else -.045) - q[1] - q[0] * .25); k = np.maximum(k, -ell(q, (-.005, .0, .0775), (.022, .034, .03)))
     if kind == 'woman': k = smin(k, ell(q, (-.075, -.06, 0), (.05, .10, .07)), .04)
     b.part(g, k + noise(q, 60) * .006, 8, 500)
     for part in range(v0, len(b.V)): b.V[part] = b.V[part] + [0, dy, 0]
