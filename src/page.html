@@ -1,0 +1,188 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Open Rein</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: full-bleed 3D scene; instrument panels pinned to the corners like a show-ring scoreboard; coach line bottom-centre. Single dark look by choice. */
+:root{
+  color-scheme:dark;
+  --ink:#101a14;
+  --panel:rgba(14,24,18,.66);
+  --line:rgba(242,239,230,.16);
+  --chalk:#f2efe6;
+  --dim:#b3bbaf;
+  --leather:#d98a45;
+  --good:#9ccb6b;
+  --warn:#e8b64a;
+  --bad:#e0564f;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --gl:max(16px, env(safe-area-inset-left, 0px));
+  --gr:max(16px, env(safe-area-inset-right, 0px));
+}
+html,body{height:100%}
+body{background:var(--ink);color:var(--chalk);font-family:var(--body);overflow:hidden;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));box-sizing:border-box}
+#stage{position:fixed;inset:0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+.panel{position:fixed;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:4px}
+.lab{font-family:var(--display);font-weight:600;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+#gaitP{top:calc(12px + env(safe-area-inset-top,0px));left:var(--gl);padding:10px 14px 12px;display:flex;gap:14px;align-items:center}
+#gaitName{font-family:var(--display);font-weight:700;font-size:30px;line-height:1;letter-spacing:.02em;text-transform:uppercase;min-width:6.2em}
+#gaitSub{font-size:12px;color:var(--dim);margin-top:4px}
+#speed{font-family:var(--display);font-weight:600;font-size:17px;margin-top:6px;font-variant-numeric:tabular-nums}
+#speed span{color:var(--dim);font-weight:500}
+#feet{display:grid;grid-template-columns:18px 18px;grid-template-rows:auto 18px 18px;gap:5px 9px;justify-items:center}
+#feet .lab{grid-column:1/3;font-size:9px}
+.hoof{width:16px;height:18px;border-radius:50% 50% 42% 42%;border:1.5px solid var(--dim);opacity:.45;transition:background .04s}
+.hoof.down{background:var(--leather);border-color:var(--leather);opacity:1}
+#vitP{top:calc(12px + env(safe-area-inset-top,0px));right:var(--gr);padding:10px 14px 12px;width:178px}
+#hr{font-family:var(--display);font-weight:700;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+#hr small{font-size:13px;font-weight:500;color:var(--dim);margin-left:4px}
+.bar{margin-top:8px}
+.bar .row{display:flex;justify-content:space-between;align-items:baseline}
+.bar .v{font-family:var(--display);font-size:12px;color:var(--dim)}
+.track{height:5px;background:rgba(242,239,230,.14);margin-top:3px;border-radius:3px;overflow:hidden}
+.fill{height:100%;width:50%;background:var(--good);border-radius:3px}
+#tally{margin-top:10px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+#coach{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom,0px));max-width:min(560px,calc(100% - 32px));
+  padding:9px 16px;font-size:15px;line-height:1.35;text-align:center;text-wrap:balance;opacity:0;transition:opacity .35s;pointer-events:none}
+#coach.on{opacity:1}
+#mapP{right:var(--gr);bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:8px;width:200px}
+#mapC{display:block;width:184px;height:128px;border-radius:3px}
+#destRow{display:flex;align-items:baseline;gap:7px;margin-top:6px;font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.02em}
+#destArrow{display:inline-block;color:var(--leather);transition:transform .2s}
+#destName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#destDist{color:var(--dim);font-variant-numeric:tabular-nums}
+#destRow2{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px}
+#destRow2 .lab{font-size:9px}
+#destBtn{background:transparent;border:1px solid var(--line);border-radius:3px;color:var(--chalk);font-family:var(--display);font-weight:600;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:3px 6px;cursor:pointer}
+#destBtn:hover{border-color:var(--leather)}
+#keys{left:var(--gl);bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:10px 14px;font-size:12.5px;line-height:1.75;color:var(--dim)}
+#keys b{font-family:var(--display);font-weight:600;color:var(--chalk);border:1px solid var(--line);border-radius:3px;padding:0 5px;margin-right:5px;font-size:12px;letter-spacing:.04em}
+#touch{position:fixed;inset:auto 0 calc(14px + env(safe-area-inset-bottom,0px)) 0;display:none;justify-content:space-between;align-items:flex-end;
+  padding-left:var(--gl);padding-right:var(--gr);pointer-events:none}
+#touch .grp{display:grid;gap:8px;pointer-events:auto}
+#touch .l{grid-template-columns:60px 60px}
+#touch .r{grid-template-columns:repeat(3,58px)}
+.tb{height:46px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--chalk);font-family:var(--display);font-weight:600;
+  font-size:13px;letter-spacing:.06em;text-transform:uppercase;touch-action:none;user-select:none;-webkit-user-select:none}
+.tb.on{background:var(--leather);color:var(--ink)}
+@media (pointer:coarse){#touch{display:flex}#keys{display:none}#mapP{top:calc(270px + env(safe-area-inset-top,0px));bottom:auto;transform:scale(.8);transform-origin:top right}#coach{bottom:calc(235px + env(safe-area-inset-bottom,0px))}}
+@media (max-width:1040px){#keys{display:none}}
+@media (max-width:620px){#mapP{top:calc(255px + env(safe-area-inset-top,0px));bottom:auto;transform:scale(.72);transform-origin:top right}#gaitName{font-size:22px}#vitP{width:132px;padding:8px 10px}#hr{font-size:22px}#gaitP{padding:8px 10px;gap:10px}#gaitSub{display:none}#keys{display:none}}
+#veil{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:linear-gradient(180deg,rgba(16,26,20,.25),rgba(16,26,20,.82));
+  padding:24px max(16px, env(safe-area-inset-left, 0px)) 24px max(16px, env(safe-area-inset-right, 0px));overflow:auto}
+
+#card h1{font-family:var(--display);font-weight:700;font-size:clamp(38px,7vw,60px);line-height:.9;letter-spacing:.01em;text-transform:uppercase;margin:0;text-wrap:balance}
+#card p{font-size:15.5px;line-height:1.5;margin:14px 0 0;max-width:46ch}
+#aids{margin:18px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;line-height:1.4}
+#aids dt{font-family:var(--display);font-weight:600;letter-spacing:.06em;color:var(--leather);white-space:nowrap}
+#aids dd{margin:0;color:var(--chalk)}
+#brLab{margin-top:18px}
+#breeds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.br{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:4px;color:var(--chalk);padding:7px 9px;cursor:pointer;font-family:var(--body);font-size:11.5px;line-height:1.3}
+.br b{display:block;font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.br span{color:var(--dim)}
+.br.on{border-color:var(--leather);background:rgba(217,138,69,.2)}
+#breedBtn{margin-top:8px;width:100%;background:transparent;border:1px solid var(--line);border-radius:3px;color:var(--chalk);font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding:5px 6px;cursor:pointer}
+#breedBtn:hover{border-color:var(--leather)}
+#herdRow{display:grid;grid-template-columns:auto auto 1fr;gap:4px;margin-top:4px}
+#herdRow button{background:transparent;border:1px solid var(--line);border-radius:3px;color:var(--chalk);font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.05em;text-transform:uppercase;padding:5px 7px;cursor:pointer}
+#herdRow button:hover{border-color:var(--leather)}
+#card{max-width:640px;margin:auto}
+#go{margin-top:22px;font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:.1em;text-transform:uppercase;background:var(--leather);color:var(--ink);
+  border:0;border-radius:4px;padding:12px 30px;cursor:pointer}
+#go:hover{filter:brightness(1.1)}
+button:focus-visible{outline:2px solid var(--chalk);outline-offset:3px}
+</style>
+
+<div id="stage"></div>
+
+<div class="panel" id="gaitP">
+  <div>
+    <div id="gaitName">Halt</div>
+    <div id="gaitSub">Standing square</div>
+    <div id="speed">0.0 <span>km/h</span> · 0 <span>m/min</span></div>
+  </div>
+  <div id="feet" aria-label="Footfall: which hooves are on the ground">
+    <div class="lab">Footfall</div>
+    <div class="hoof down" id="h1" title="Left fore"></div><div class="hoof down" id="h3" title="Right fore"></div>
+    <div class="hoof down" id="h0" title="Left hind"></div><div class="hoof down" id="h2" title="Right hind"></div>
+  </div>
+</div>
+
+<div class="panel" id="vitP">
+  <div class="lab">Heart rate</div>
+  <div id="hr">36<small>bpm</small></div>
+  <div class="bar"><div class="row"><span class="lab">Wind</span><span class="v" id="vE"></span></div><div class="track"><div class="fill" id="bE"></div></div></div>
+  <div class="bar"><div class="row"><span class="lab">Relaxation</span><span class="v" id="vR"></span></div><div class="track"><div class="fill" id="bR"></div></div></div>
+  <div class="bar"><div class="row"><span class="lab">Trust</span><span class="v" id="vT"></span></div><div class="track"><div class="fill" id="bT"></div></div></div>
+  <div class="bar"><div class="row"><span class="lab">Your seat</span><span class="v" id="vS"></span></div><div class="track"><div class="fill" id="bS"></div></div></div>
+  <div id="tally">Fences clear 0 · rails 0</div>
+  <button id="breedBtn" title="Change horse (B)">Thoroughbred ▸</button>
+  <div class="lab" id="herdN" style="margin-top:10px">Riding alone</div>
+  <div id="herdRow"><button id="addH" title="Add a horse (N)">+ Horse</button><button id="remH" title="Remove a horse (−)">−</button><button id="herdM" title="Follow or graze (G)">Following</button></div>
+</div>
+
+<div class="panel" id="keys">
+  <div><b>W</b>leg on: next gait up &nbsp; <b>S</b>half-halt: gait down</div>
+  <div><b>A</b><b>D</b>rein and leg: turn &nbsp; <b>Q</b>collect <b>E</b>extend</div>
+  <div><b>Space</b>two-point &nbsp; <b>X</b>change lead / diagonal</div>
+  <div><b>F</b>graze, drink, rest, shoe, change tack</div>
+  <div><b>P</b>next place on the map</div>
+  <div><b>N</b>add a horse &nbsp; <b>G</b>follow / graze &nbsp; <b>−</b>remove</div>
+  <div><b>J</b>jump &nbsp; <b>1</b>levade <b>2</b>bow <b>3</b>piaffe <b>4</b>Spanish walk</div>
+  <div><b>R</b>pat him &nbsp; <b>B</b>change horse &nbsp; <b>M</b>sound</div>
+  <div><b>Drag</b>look around &nbsp; <b>Scroll</b>zoom &nbsp; <b>C</b>camera &nbsp; <b>V</b>reset</div>
+</div>
+
+<div class="panel" id="mapP">
+  <canvas id="mapC" width="368" height="256" aria-label="Map of the valley"></canvas>
+  <div id="destRow"><span id="destArrow" aria-hidden="true">▲</span><span id="destName">Marktplatz</span><span id="destDist"></span></div>
+  <div id="destRow2"><span class="lab" id="seenN">0 places visited</span><button id="destBtn" title="Next place (P)">Next place ▸</button></div>
+</div>
+
+<div class="panel" id="coach" role="status"></div>
+
+<div id="touch">
+  <div class="grp l">
+    <button class="tb" id="t-left" data-k="left">◀ Rein</button><button class="tb" id="t-right" data-k="right">Rein ▶</button>
+    <button class="tb" id="t-pat" data-k="pat">Pat</button><button class="tb" id="t-cam" data-k="cam">Camera</button>
+    <button class="tb" id="t-feed" data-k="feed">Feed</button><button class="tb" id="t-addh" data-k="addh">+ Horse</button>
+    <button class="tb" id="t-pia" data-k="piaffe">Piaffe</button><button class="tb" id="t-spa" data-k="spanish">Sp. walk</button>
+  </div>
+  <div class="grp r">
+    <button class="tb" id="t-col" data-k="collect">Collect</button><button class="tb" id="t-up" data-k="up">Leg ▲</button><button class="tb" id="t-ext" data-k="extend">Extend</button>
+    <button class="tb" id="t-x" data-k="swap">Lead</button><button class="tb" id="t-down" data-k="down">Seat ▼</button><button class="tb" id="t-two" data-k="two">2-point</button>
+    <button class="tb" id="t-jump" data-k="jump">Jump</button><button class="tb" id="t-rear" data-k="rear">Levade</button><button class="tb" id="t-bow" data-k="bow">Bow</button>
+  </div>
+</div>
+
+<div id="veil">
+  <div id="card">
+    <div class="lab" id="eyebrow">Höhematte, between the two lakes</div>
+    <h1 id="vTitle">Open Rein</h1>
+    <p id="vText">Your horse is tacked up on the meadow, with a lake at each end of the valley and the snow peaks to the south. You ride him with aids, not an accelerator: he answers when he is ready, and how well depends on how relaxed he is and how much he trusts you. Drag to look around, scroll or pinch to zoom.</p>
+    <dl id="aids">
+      <dt>W / S</dt><dd>Leg asks for the next gait up. A half-halt asks for the next one down. Hold S at the halt to rein back.</dd>
+      <dt>A / D</dt><dd>Turn. Hold a direction as you ask for canter to pick the lead.</dd>
+      <dt>Q / E</dt><dd>Collect or extend the stride inside a gait.</dd>
+      <dt>Space</dt><dd>Two-point. Fold over fences and get off his back at the gallop.</dd>
+      <dt>X · R</dt><dd>Flying change or posting diagonal. Pat him when he is good.</dd>
+      <dt>J</dt><dd>Jump on cue from a forward trot or canter, anywhere.</dd>
+      <dt>P</dt><dd>The map marks the places in town. P picks the next one and the arrow points the way.</dd>
+      <dt>F</dt><dd>At the halt: the farrier shoes him, the saddler changes his tack, the inn and the riding centre let him rest. Elsewhere, give him the rein: he grazes on grass, drinks at the water, and eats hay or rests in the stall at the farm west of the paddock.</dd>
+      <dt>N · G</dt><dd>Add up to five loose horses. They follow you, or graze and wander when turned out.</dd>
+      <dt>1 2 3 4</dt><dd>Trained movements: levade and bow from the halt, piaffe on the spot, Spanish walk from the walk. He needs to trust you first.</dd>
+    </dl>
+    <div class="lab" id="brLab">Choose your horse</div>
+    <div id="breeds"></div>
+    <button id="go">Mount up</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!--SCRIPTS-->
+
+</body></html>
