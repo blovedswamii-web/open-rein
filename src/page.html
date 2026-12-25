@@ -8,7 +8,7 @@
 :root{
   color-scheme:dark;
   --ink:#101a14;
-  --panel:rgba(14,24,18,.66);
+  --panel:rgba(14,24,18,.74);
   --line:rgba(242,239,230,.16);
   --chalk:#f2efe6;
   --dim:#b3bbaf;
@@ -26,7 +26,7 @@ body{background:var(--ink);color:var(--chalk);font-family:var(--body);overflow:h
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));box-sizing:border-box}
 #stage{position:fixed;inset:0;touch-action:none}
 #stage canvas{display:block;width:100%;height:100%}
-.panel{position:fixed;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:4px}
+.panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:4px}
 .lab{font-family:var(--display);font-weight:600;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 #gaitP{top:calc(12px + env(safe-area-inset-top,0px));left:var(--gl);padding:10px 14px 12px;display:flex;gap:14px;align-items:center}
 #gaitName{font-family:var(--display);font-weight:700;font-size:30px;line-height:1;letter-spacing:.02em;text-transform:uppercase;min-width:6.2em}
@@ -88,8 +88,8 @@ body{background:var(--ink);color:var(--chalk);font-family:var(--body);overflow:h
 .br b{display:block;font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .br span{color:var(--dim)}
 .br.on{border-color:var(--leather);background:rgba(217,138,69,.2)}
-#breedBtn{margin-top:8px;width:100%;background:transparent;border:1px solid var(--line);border-radius:3px;color:var(--chalk);font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding:5px 6px;cursor:pointer}
-#breedBtn:hover{border-color:var(--leather)}
+#breedBtn,#picBtn{margin-top:8px;width:100%;background:transparent;border:1px solid var(--line);border-radius:3px;color:var(--chalk);font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding:5px 6px;cursor:pointer}
+#breedBtn:hover,#picBtn:hover{border-color:var(--leather)}
 #herdRow{display:grid;grid-template-columns:auto auto 1fr;gap:4px;margin-top:4px}
 #herdRow button{background:transparent;border:1px solid var(--line);border-radius:3px;color:var(--chalk);font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.05em;text-transform:uppercase;padding:5px 7px;cursor:pointer}
 #herdRow button:hover{border-color:var(--leather)}
@@ -124,6 +124,7 @@ button:focus-visible{outline:2px solid var(--chalk);outline-offset:3px}
   <div class="bar"><div class="row"><span class="lab">Your seat</span><span class="v" id="vS"></span></div><div class="track"><div class="fill" id="bS"></div></div></div>
   <div id="tally">Fences clear 0 · rails 0</div>
   <button id="breedBtn" title="Change horse (B)">Thoroughbred ▸</button>
+  <button id="picBtn" title="Picture quality (O)">Picture: Auto</button>
   <div class="lab" id="herdN" style="margin-top:10px">Riding alone</div>
   <div id="herdRow"><button id="addH" title="Add a horse (N)">+ Horse</button><button id="remH" title="Remove a horse (−)">−</button><button id="herdM" title="Follow or graze (G)">Following</button></div>
 </div>

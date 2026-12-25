@@ -84,7 +84,7 @@ const onGravel=(x,z)=>x>-422&&x<430&&(Math.abs(z-78)<1.7||((Math.abs(x+75)<1.7||
 function surfaceAt(x,z){if(inArena(x,z))return 0;if(x>308&&x<352&&z>-1&&z<21)return 0;if(x>290&&x<358&&z>24.5&&z<42.5)return 3;if(z<-186&&onTrail(x,z)>.5)return 3;if(x>-308&&x<-274&&z>13&&z<48)return 3;if(Math.abs(z+72)<3.6&&x>-422&&x<430)return 2;if(x>135&&x<195&&z>-118.5&&z<-77.8)return 2;if(Math.abs(x-100)<2.9&&z>-170&&z<-126)return 2;if(onGravel(x,z))return 3;const th=terrainH(x,z);return th<WATER||(th<8&&nearFall(x,z,1.3))?4:1}
 
 const stage=$('stage');
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -98,6 +98,7 @@ addEventListener('resize',resize);resize();
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
 //@@look.js
 //@@ground.js
+//@@perf.js
 //@@people.js
 const farTrees=[];
 // ground
@@ -111,7 +112,7 @@ const farTrees=[];
    col.set(c,i*3)}
  geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();
  {const q=new Uint8Array((GX+1)*(GZ+1)*4);for(let i=0;i<p.count;i++)for(let k=0;k<3;k++){q[i*4+k]=Math.round(Math.sqrt(clamp(col[i*3+k],0,1))*255);q[i*4+3]=255}const t=new THREE.DataTexture(q,GX+1,GZ+1,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;fieldU.tMacro.value=t}
- const m=new THREE.Mesh(geo,groundMaterial(true));m.receiveShadow=true;scene.add(m);
+ tiles(geo,GX,GZ,50,groundMaterial(true),true);
  // distant ranges: one far mesh round the valley, sharing the same height function, so ridgelines run on into real peaks
  const FN=440,FS=15600,FD=FS/FN,FH=new Float32Array((FN+1)*(FN+1));let farTex;
  {const pos=new Float32Array((FN+1)*(FN+1)*3),col=new Float32Array(pos.length),idx=[];
@@ -123,7 +124,7 @@ const farTrees=[];
     if(ix<FN&&iz<FN){const a=i,b=i+1,c2=i+FN+1,d=i+FN+2;idx.push(a,c2,b,b,c2,d)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
   const uv=new Float32Array((FN+1)*(FN+1)*2);for(let i=0;i<uv.length/2;i++){uv[i*2]=pos[i*3]/70;uv[i*2+1]=pos[i*3+2]/70}g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-  scene.add(new THREE.Mesh(g,groundMaterial(false)));
+  tiles(g,FN,FN,44,groundMaterial(false),false,(P,i)=>Math.min(P.getX(i)+GW/2,GW/2-P.getX(i),P.getZ(i)+GD/2,GD/2-P.getZ(i))>2.5*FD);
   // forest on the far slopes along the lakes, so the woods run on past the edge of the near ground
   for(let t=0;t<200000&&farTrees.length<15000;t++){const x=(Math.random()-.5)*7600,z=(Math.random()-.5)*4800;if(Math.abs(x)<GW/2-20&&Math.abs(z)<GD/2-20)continue;const fx=(x+FS/2)/FD,fz=(z+FS/2)/FD,ix=Math.floor(fx),iz=Math.floor(fz),h=FH[iz*(FN+1)+ix];if(h<6||h>700||Math.random()<sm((h-560)/140)||vnoise(x/140,z/140)<-.35)continue;farTrees.push([x,h,z])}
   const td=new Uint8Array((FN+1)*(FN+1)*4);for(let i=0;i<FH.length;i++)td[i*4]=clamp((WATER-FH[i])/8,0,1)*255;farTex=new THREE.DataTexture(td,FN+1,FN+1,THREE.RGBAFormat);farTex.magFilter=farTex.minFilter=THREE.LinearFilter;farTex.needsUpdate=true}
@@ -636,10 +637,10 @@ function herdTick(dt,sim){for(const c of herd){use(c);if(sim)aiStep(c,dt);pose(d
   for(const c of locals){const dd=Math.hypot(c.H.x-cam.position.x,c.H.z-cam.position.z);if(dd>230&&!c.cart){c.horse.visible=!!(dd<600&&c.posed);continue}use(c);if(sim)aiStep(c,dt);horse.visible=true;if(dd<260){pose(dt);c.posed=true}else{horse.position.set(H.x,terrainH(H.x,H.z),H.z);horse.rotation.set(0,-H.th,0)}if(c.cart)cartTick(c,dt)}use(PC)}
 
 /* ---------- mirror pass for the water: the scene seen upside down from below the surface ---------- */
-let mirrorQ=.5,perfT=0,perfE=.016,perfDone=false;
+let mirrorQ=.42,mirrorN=0;
 const mcam=new THREE.PerspectiveCamera();mcam.layers.set(0);cam.layers.enable(1);cam.layers.enable(2);
 const _mp=new THREE.Vector3(),_mn=new THREE.Vector3(0,1,0),_mv=new THREE.Vector3(),_mt=new THREE.Vector3(),_mr=new THREE.Matrix4(),_ml=new THREE.Vector3(),_mpl=new THREE.Plane(),_mq=new THREE.Vector4(),_mc=new THREE.Vector4();
-function renderMirror(){const sz=renderer.getDrawingBufferSize(new THREE.Vector2()),w=Math.max(64,Math.round(sz.x*mirrorQ)),h=Math.max(64,Math.round(sz.y*mirrorQ));if(mirrorRT.width!==w||mirrorRT.height!==h)mirrorRT.setSize(w,h);
+function renderMirror(){const near=waterNear();if(near>1e8||(near>45&&mirrorN++%2))return;const sz=renderer.getDrawingBufferSize(new THREE.Vector2()).multiplyScalar(POST.scale),w=Math.max(64,Math.round(sz.x*mirrorQ)),h=Math.max(64,Math.round(sz.y*mirrorQ));if(mirrorRT.width!==w||mirrorRT.height!==h)mirrorRT.setSize(w,h);
   cam.updateMatrixWorld();_mp.set(0,WATER,0);_mt.setFromMatrixPosition(cam.matrixWorld);if(_mt.y<WATER+.05)return;
   _mv.subVectors(_mp,_mt).reflect(_mn).negate().add(_mp);_mr.extractRotation(cam.matrixWorld);_ml.set(0,0,-1).applyMatrix4(_mr).add(_mt);
   const tg=new THREE.Vector3().subVectors(_mp,_ml).reflect(_mn).negate().add(_mp);
@@ -648,7 +649,7 @@ function renderMirror(){const sz=renderer.getDrawingBufferSize(new THREE.Vector2
   _mpl.setFromNormalAndCoplanarPoint(_mn,_mp);_mpl.applyMatrix4(mcam.matrixWorldInverse);_mc.set(_mpl.normal.x,_mpl.normal.y,_mpl.normal.z,_mpl.constant);const pm=mcam.projectionMatrix.elements;
   _mq.x=(Math.sign(_mc.x)+pm[8])/pm[0];_mq.y=(Math.sign(_mc.y)+pm[9])/pm[5];_mq.z=-1;_mq.w=(1+pm[10])/pm[14];_mc.multiplyScalar(2/_mc.dot(_mq));pm[2]=_mc.x;pm[6]=_mc.y;pm[10]=_mc.z+1;pm[14]=_mc.w;
   const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(mirrorRT);renderer.clear();renderer.render(scene,mcam);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=au}
-function drawFrame(){skyDome.position.copy(cam.position);scene.fog.color.r=skyU.uTime.value;farShadow(H.x,terrainH(H.x,H.z),H.z);renderMirror();POST.render(scene,cam,skyU.uTime.value)}
+function drawFrame(){skyDome.position.copy(cam.position);scene.fog.color.r=skyU.uTime.value;farShadow(H.x,terrainH(H.x,H.z),H.z);cullTick();renderMirror();POST.render(scene,cam,skyU.uTime.value)}
 /* ---------- scenery: waterfall, lake life, reeds, boulders ---------- */
 const scen={boats:[],swans:[],spray:[],fallTex:null};
 {// waterfall ribbon draped down the wall, and the stream it becomes
@@ -821,7 +822,7 @@ function cueDown(){if(H.fallen||H.jump||H.trick)return;H.piaffe=false;H.feed=nul
   if(H.gait===4&&H.goal<=1){H.relax=Math.max(0,H.relax-.06)}}
 function swap(){if(H.gait>=3){H.changeAsk=1.5;listen()}else if(H.gait===2){H.diag^=1;say('Changed posting diagonal: rising with the '+(H.diag?'right':'left')+' fore.',2.5)}}
 function pat(){if(H.patCd>0||H.fallen)return;H.patCd=2.2;H.pat=1.1;const q=H.gait<=1?1:.35;H.relax=Math.min(1,H.relax+.1*q);H.trust=Math.min(1,H.trust+.02*q);snort(.05,.35);say(['Good lad.','He likes that.','A pat on the neck, and he softens.'][Math.floor(Math.random()*3)],2)}
-function press(a){if(!running)return;
+function press(a){if(a==='pic'){setMode(qMode+1);return}if(!running)return;
   if(a==='feed')cueFeed();else if(a==='up')cueUp();else if(a==='down')cueDown();else if(a==='swap')swap();else if(a==='pat')pat();
   else if(a==='cam'){camMode=(camMode+1)%3;camYaw=0;camPitch=0;camZoom=1}
   else if(a==='jump')cueJump();else if(a==='rear'||a==='bow'||a==='piaffe'||a==='spanish')trick(a);
@@ -830,7 +831,7 @@ function press(a){if(!running)return;
   else if(a==='breed'){if(H.jump)return;setBreed(breedI+1)}
   else if(a==='mute'){muted=!muted;if(master)master.gain.value=muted?0:.9;say(muted?'Sound off':'Sound on',1.5)}
   else if(a==='help'){$('keys').hidden=!$('keys').hidden}}
-const KM={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyQ:'collect',KeyE:'extend',Space:'two',KeyX:'swap',KeyR:'pat',KeyC:'cam',KeyM:'mute',KeyH:'help',KeyV:'view',KeyB:'breed',KeyF:'feed',KeyP:'dest',KeyN:'addh',Minus:'remh',KeyG:'herdm',KeyJ:'jump',Digit1:'rear',Digit2:'bow',Digit3:'piaffe',Digit4:'spanish'};
+const KM={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyQ:'collect',KeyE:'extend',Space:'two',KeyX:'swap',KeyR:'pat',KeyC:'cam',KeyM:'mute',KeyH:'help',KeyV:'view',KeyB:'breed',KeyF:'feed',KeyP:'dest',KeyN:'addh',Minus:'remh',KeyG:'herdm',KeyO:'pic',KeyJ:'jump',Digit1:'rear',Digit2:'bow',Digit3:'piaffe',Digit4:'spanish'};
 addEventListener('keydown',e=>{const a=KM[e.code];if(!a)return;if(running)e.preventDefault();if(!e.repeat&&!key[a]){key[a]=true;press(a)}});
 addEventListener('keyup',e=>{const a=KM[e.code];if(a)key[a]=false});
 addEventListener('blur',()=>{for(const k in key)key[k]=false});
@@ -1022,16 +1023,12 @@ function visitTick(){for(const q of PLACES)if(!q.seen&&Math.hypot(H.x-q.x,H.z-q.
 function nextDest(){destI=(destI+1)%PLACES.length;say('Heading for '+PLACES[destI].name+'. Follow the arrow on the map.',3);mapT=0}
 /* ---------- loop ---------- */
 let last=performance.now(),bellT=2;
-// step the picture down when frames run long, and back up once when there is plenty in hand
-const QL=[[1,.5,2],[.75,.4,1.35],[.5,.3,1],[.3,.22,.8],[.15,.15,.62]];let qi=0,qHold=0,qUp=0,quiet=0;
-function setQuality(i){qi=clamp(i,0,QL.length-1);const q=QL[qi];mirrorQ=q[1];for(const l of GQ)l.g.instanceCount=Math.round(l.n*q[0]);renderer.setPixelRatio(Math.min(devicePixelRatio||1,q[2]));resize()}
 // the instruments fade back while you just ride, and return when something needs you
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;let calmT=0;
 for(const e of ['keydown','pointerdown'])addEventListener(e,()=>{calmT=0},true);
 function calmTick(dt){calmT=H.gait<1||H.fallen||H.relax<.4||H.energy<.35?0:calmT+dt;document.body.classList.toggle('calm',calmT>6)}
-function perfTick(raw){if(raw>.5||document.hidden){perfT=0;return}perfE+=(raw-perfE)*.06;perfT+=raw;if(perfT<(qi?2:3))return;if(perfE>.027&&qi<QL.length-1){perfT=0;setQuality(qi+1);perfE=.02}else if(perfE<.0125&&qi>0&&qUp<1&&perfT>20){qUp++;perfT=0;setQuality(qi-1)}}
 function frame(now){
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame);if(now-last<10)return;
   const rawDt=(now-last)/1000;let dt=Math.min(.05,rawDt);last=now;if(dt<=0)return;
   if(running){tSim+=dt;step(dt);if(sayT>0){sayT-=dt;if(sayT<=0){coach.classList.remove('on');sayP=0}}}
   pose(dt);herdTick(dt,running);effectsTick(dt);clodTick(dt);camera(dt,false);fieldU.uWind.value+=dt;grassUpdate();
@@ -1050,7 +1047,8 @@ $('go').addEventListener('click',()=>{audioInit();if(AC&&AC.state==='suspended')
   else say('Squeeze with your leg (W) to walk on. Give him a moment to answer.',6);
   running=true;last=performance.now()});
 BREEDS.forEach((b,i)=>{const e=document.createElement('button');e.className='br'+(i?'':' on');e.id='br'+i;e.innerHTML='<b>'+b.name+'</b><span>'+b.note+'</span>';e.addEventListener('click',()=>setBreed(i));$('breeds').appendChild(e)});
-$('breedBtn').addEventListener('click',()=>press('breed'));$('destBtn').addEventListener('click',()=>press('dest'));$('addH').addEventListener('click',()=>press('addh'));$('remH').addEventListener('click',()=>press('remh'));$('herdM').addEventListener('click',()=>press('herdm'));
+{let m=0;try{m=Math.max(0,QM.findIndex(q=>q[0]===localStorage.getItem('openrein.picture')))}catch(e){}setMode(m)}
+$('picBtn').addEventListener('click',()=>press('pic'));$('breedBtn').addEventListener('click',()=>press('breed'));$('destBtn').addEventListener('click',()=>press('dest'));$('addH').addEventListener('click',()=>press('addh'));$('remH').addEventListener('click',()=>press('remh'));$('herdM').addEventListener('click',()=>press('herdm'));
 castStatue();pose(0.016);camera(0.016,true);grassUpdate();hudUpdate();
 requestAnimationFrame(frame);
 window.__sim={dbg:()=>({rig,horse,cam,scene,renderer,PC,THREE}),PLACES,locals,SUMMIT,th:terrainH,trick,cueJump,setBreed,view:(y,p,z)=>{camYaw=y;camPitch=p;camZoom=z},H,key,press,addHorse,herd,setHerd:m=>{herdMode=m},step:(n,dt)=>{for(let i=0;i<n;i++){tSim+=dt;step(dt);pose(dt);herdTick(dt,true)}effectsTick(.016);camera(.016,true);fieldU.uWind.value+=n*dt;grassUpdate();hudUpdate();skyU.uTime.value+=n*dt;if(waterU)waterU.uTime.value=skyU.uTime.value;sceneryTick(n*dt,skyU.uTime.value);drawFrame()},setCam:m=>{camMode=m},draw:()=>drawFrame(),fences};
